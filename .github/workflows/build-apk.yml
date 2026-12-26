@@ -1,4 +1,4 @@
-name: Build Bagh Alfeba Release APK
+name: Build Bagh Alfeba v2.0 Release APK
 
 on:
   push:
@@ -15,25 +15,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Unzip project archive if present
+      - name: Unpack project zip if present
         run: |
-          if [ ! -f package.json ]; then
-            ZIP=$(ls -1 *.zip 2>/dev/null | head -n 1)
-            if [ -n "$ZIP" ]; then
-              echo "Extracting $ZIP ..."
-              unzip -o "$ZIP" -d _extracted
-              if [ -f _extracted/package.json ]; then
-                cp -r _extracted/* .
-              else
-                SUB=$(find _extracted -maxdepth 2 -name package.json | head -n 1)
-                if [ -n "$SUB" ]; then
-                  cp -r "$(dirname "$SUB")"/* .
-                fi
-              fi
-              rm -rf _extracted
-            fi
+          if [ ! -f package.json ] && [ -f BaghAlfebaa_Android_Project.zip ]; then
+            unzip -o BaghAlfebaa_Android_Project.zip -d .
           fi
-          ls -la
 
       - name: Setup Node 22
         uses: actions/setup-node@v4
@@ -50,7 +36,10 @@ jobs:
         run: npm install --no-audit --no-fund
 
       - name: Add Android platform
-        run: npx cap add android
+        run: |
+          if [ ! -d android ]; then
+            npx cap add android
+          fi
 
       - name: Generate app icons and splash
         run: npx capacitor-assets generate --android
@@ -72,8 +61,8 @@ jobs:
           gp = "android/app/build.gradle"
           with open(gp, "r", encoding="utf-8") as f:
               g = f.read()
-          g = re.sub(r"versionCode\s+\d+", "versionCode 1", g)
-          g = re.sub(r'versionName\s+"[^"]+"', 'versionName "1.0"', g)
+          g = re.sub(r"versionCode\s+\d+", "versionCode 2", g)
+          g = re.sub(r'versionName\s+"[^"]+"', 'versionName "2.0"', g)
           with open(gp, "w", encoding="utf-8") as f:
               f.write(g)
           EOF
@@ -93,39 +82,36 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > release.keystore
+            KS_ALIAS="$KEY_ALIAS"
+            KS_PASS="$KEYSTORE_PASSWORD"
+            KEY_PASS="$KEY_PASSWORD"
+          else
+            KS_ALIAS="baghtemp"
+            KS_PASS="baghTemp2026"
+            KEY_PASS="baghTemp2026"
+            keytool -genkeypair -v -keystore release.keystore \
+              -alias "$KS_ALIAS" -keyalg RSA -keysize 2048 -validity 3650 \
+              -storepass "$KS_PASS" -keypass "$KEY_PASS" \
+              -dname "CN=BaghAlfeba, O=EhsanShamsi, C=IR"
+          fi
           BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
           IN_APK="android/app/build/outputs/apk/release/app-release-unsigned.apk"
-          AL_APK="BaghAlfebaa-v1.0-aligned.apk"
-          OUT_APK="BaghAlfebaa-v1.0-release.apk"
-          CLEAN_B64=$(printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]')
-          KS_PASS=$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d '\r\n')
-          KS_ALIAS=$(printf '%s' "$KEY_ALIAS" | tr -d '\r\n')
-          K_PASS=$(printf '%s' "$KEY_PASSWORD" | tr -d '\r\n')
-          if [ -n "$CLEAN_B64" ] && [ -n "$KS_PASS" ] && [ -n "$KS_ALIAS" ]; then
-            echo "Using repository master keystore..."
-            printf '%s' "$CLEAN_B64" | base64 -d > release.keystore
-          else
-            echo "WARNING: Secrets missing in this repo, using temporary keystore."
-            KS_PASS="android123"
-            K_PASS="android123"
-            KS_ALIAS="tempkey"
-            keytool -genkeypair -v -keystore release.keystore \
-              -alias "$KS_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 \
-              -storepass "$KS_PASS" -keypass "$K_PASS" \
-              -dname "CN=BaghAlfebaa, OU=Edu, O=EhsanShamsi, C=IR"
-          fi
+          AL_APK="BaghAlfebaa-v2.0-aligned.apk"
+          OUT_APK="BaghAlfebaa-v2.0-release.apk"
           "$BUILD_TOOLS/zipalign" -f -v 4 "$IN_APK" "$AL_APK"
           "$BUILD_TOOLS/apksigner" sign \
             --ks release.keystore \
             --ks-key-alias "$KS_ALIAS" \
             --ks-pass "pass:$KS_PASS" \
-            --key-pass "pass:$K_PASS" \
+            --key-pass "pass:$KEY_PASS" \
             --out "$OUT_APK" "$AL_APK"
           rm -f release.keystore "$AL_APK"
 
       - name: Publish Release APK to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0-${{ github.run_number }}
-          name: Bagh Alfeba v1.0 (Build ${{ github.run_number }})
-          files: BaghAlfebaa-v1.0-release.apk
+          tag_name: v2.0-${{ github.run_number }}
+          name: Bagh Alfeba v2.0 (Build ${{ github.run_number }})
+          files: BaghAlfebaa-v2.0-release.apk
