@@ -15,6 +15,26 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Unzip project archive if present
+        run: |
+          if [ ! -f package.json ]; then
+            ZIP=$(ls -1 *.zip 2>/dev/null | head -n 1)
+            if [ -n "$ZIP" ]; then
+              echo "Extracting $ZIP ..."
+              unzip -o "$ZIP" -d _extracted
+              if [ -f _extracted/package.json ]; then
+                cp -r _extracted/* .
+              else
+                SUB=$(find _extracted -maxdepth 2 -name package.json | head -n 1)
+                if [ -n "$SUB" ]; then
+                  cp -r "$(dirname "$SUB")"/* .
+                fi
+              fi
+              rm -rf _extracted
+            fi
+          fi
+          ls -la
+
       - name: Setup Node 22
         uses: actions/setup-node@v4
         with:
