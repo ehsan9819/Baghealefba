@@ -1,4 +1,4 @@
-name: Build Bagh Alfeba v2.0 Release APK
+name: Build Bagh Alfeba v3.0 Release APK
 
 on:
   push:
@@ -61,8 +61,8 @@ jobs:
           gp = "android/app/build.gradle"
           with open(gp, "r", encoding="utf-8") as f:
               g = f.read()
-          g = re.sub(r"versionCode\s+\d+", "versionCode 2", g)
-          g = re.sub(r'versionName\s+"[^"]+"', 'versionName "2.0"', g)
+          g = re.sub(r"versionCode\s+\d+", "versionCode 3", g)
+          g = re.sub(r'versionName\s+"[^"]+"', 'versionName "3.0"', g)
           with open(gp, "w", encoding="utf-8") as f:
               f.write(g)
           EOF
@@ -98,8 +98,8 @@ jobs:
           fi
           BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
           IN_APK="android/app/build/outputs/apk/release/app-release-unsigned.apk"
-          AL_APK="BaghAlfebaa-v2.0-aligned.apk"
-          OUT_APK="BaghAlfebaa-v2.0-release.apk"
+          AL_APK="BaghAlfebaa-v3.0-aligned.apk"
+          OUT_APK="BaghAlfebaa-v3.0-release.apk"
           "$BUILD_TOOLS/zipalign" -f -v 4 "$IN_APK" "$AL_APK"
           "$BUILD_TOOLS/apksigner" sign \
             --ks release.keystore \
@@ -112,6 +112,6 @@ jobs:
       - name: Publish Release APK to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.0-${{ github.run_number }}
-          name: Bagh Alfeba v2.0 (Build ${{ github.run_number }})
-          files: BaghAlfebaa-v2.0-release.apk
+          tag_name: v3.0-${{ github.run_number }}
+          name: Bagh Alfeba v3.0 (Build ${{ github.run_number }})
+          files: BaghAlfebaa-v3.0-release.apk
